@@ -2,6 +2,9 @@
 
 # pylint: disable=C0103,R0801
 
+import csv
+import json
+from pathlib import Path
 from typing import Final
 
 import pytest
@@ -12,6 +15,7 @@ from src.collections_import.import_sheet_generator import (
     get_hash,
     import_sheet_generator,
 )
+from src.collections_import.schema_file import JSON_SCHEMA
 
 
 def test_convert_dates():
@@ -261,6 +265,11 @@ json_schema: Final[
             "name": "ProvenanceNote",
             "description": "ProvenanceNote",
             "type": "http://www.w3.org/2001/XMLSchema#string"
+        },
+        {
+            "name": "input.notes",
+            "description": "Registration note",
+            "type": "http://www.w3.org/2001/XMLSchema#string"
         }
     ]
 }
@@ -315,6 +324,7 @@ RepositoryReference=
 HoldingsLocation=
 RulesUsed=
 DocumentationStandard=
+input.notes=New item added
 
 [additional values]
 
@@ -367,10 +377,10 @@ ProvenanceNote=Character Data
 res: Final[
     str
 ] = """
-"MissingReason","MissingComment","AgencyIdentifierScheme","Language","AuthenticityIntegrity","item-agy-transferring-reference","item-ser-actual-reference","BoxNumber","PositionReference","RecordNumber","PartNumber","SepFlag","SepNumber","Name","AlternativeName","Creator","YearStartQualifier","YearStart","YearEndQualifier","YearEnd","DigitalItemsOnly","ContentRestrictionStatus","ContentRestrictionExpiryType","ContentRestrictionExpiryYear","ContentRestrictionAutoExpiry","MetadataRestrictionStatus","MetadataRestrictionExpiryType","MetadataRestrictionExpiryYear","MetadataRestrictionAutoExpiry","IssuableStatus","RecordNumberAlternative","FormerArchivesReference","ContentType","AdditionalDescriptionItem","EntityType","ItemLevel","Current","item-acc-part-of-reference","RepositoryReference","HoldingsLocation","RulesUsed","DocumentationStandard","ProvenanceNote"
-"","Description of file One","","","edc3d3797971f12c7f5e1d106dd5cee2","","","","","","","","","collections_test/carlys_file.pdf","02:15:16 PM","New Zealand Lettuce growers association (🥬)","","2022","","","","","","Split Enz","","","","Alice Cooper","","","","♙♘♗♖♕♔♚♛♜♝♞♟","","","","","","","","","","ā, ē, ī, ō, ū, Ā, Ē, Ī, Ō Ū"
-"","Description of file Two","","","ab3c103dfee69624c486b74d3c90db65","","","","","","","","","collections_test/jans_file.pdf","02:11:40 PM","New Zealand Lettuce growers association (🥬)","","2020","","","","","","Split Enz","","","","Alice Cooper","","","","♙♘♗♖♕♔♚♛♜♝♞♟","","","","","","","","","","ā, ē, ī, ō, ū, Ā, Ē, Ī, Ō Ū"
-"","Description of file Three","","","9c1f47efb9e8ab0afc87c2e04fe66b95","","","","","","","","","collections_test/joshuas_file.pdf","02:11:40 PM","New Zealand Lettuce growers association (🥬)","","2020","","","","","","Split Enz","","","","Alice Cooper","","","","♙♘♗♖♕♔♚♛♜♝♞♟","","","","","","","","","","ā, ē, ī, ō, ū, Ā, Ē, Ī, Ō Ū"
+"MissingReason","MissingComment","AgencyIdentifierScheme","Language","AuthenticityIntegrity","item-agy-transferring-reference","item-ser-actual-reference","BoxNumber","PositionReference","RecordNumber","PartNumber","SepFlag","SepNumber","Name","AlternativeName","Creator","YearStartQualifier","YearStart","YearEndQualifier","YearEnd","ContentRestrictionStatus","ContentRestrictionExpiryType","ContentRestrictionExpiryYear","ContentRestrictionAutoExpiry","MetadataRestrictionStatus","MetadataRestrictionExpiryType","MetadataRestrictionExpiryYear","MetadataRestrictionAutoExpiry","IssuableStatus","RecordNumberAlternative","FormerArchivesReference","ContentType","AdditionalDescriptionItem","EntityType","DigitalItemsOnly","ItemLevel","Current","item-acc-part-of-reference","RepositoryReference","HoldingsLocation","RulesUsed","DocumentationStandard","ProvenanceNote","input.notes"
+"","Description of file One","","","edc3d3797971f12c7f5e1d106dd5cee2","","","","","","","","","collections_test/carlys_file.pdf","02:15:16 PM","New Zealand Lettuce growers association (🥬)","","2022","","","","","","Split Enz","","","","Alice Cooper","","","","♙♘♗♖♕♔♚♛♜♝♞♟","","","","","","","","","","","ā, ē, ī, ō, ū, Ā, Ē, Ī, Ō Ū","New item added"
+"","Description of file Two","","","ab3c103dfee69624c486b74d3c90db65","","","","","","","","","collections_test/jans_file.pdf","02:11:40 PM","New Zealand Lettuce growers association (🥬)","","2020","","","","","","Split Enz","","","","Alice Cooper","","","","♙♘♗♖♕♔♚♛♜♝♞♟","","","","","","","","","","","ā, ē, ī, ō, ū, Ā, Ē, Ī, Ō Ū","New item added"
+"","Description of file Three","","","9c1f47efb9e8ab0afc87c2e04fe66b95","","","","","","","","","collections_test/joshuas_file.pdf","02:11:40 PM","New Zealand Lettuce growers association (🥬)","","2020","","","","","","Split Enz","","","","Alice Cooper","","","","♙♘♗♖♕♔♚♛♜♝♞♟","","","","","","","","","","","ā, ē, ī, ō, ū, Ā, Ē, Ī, Ō Ū","New item added"
 """
 
 
@@ -397,3 +407,17 @@ def test_basic_output_and_mapping(tmp_path):
     )
 
     assert import_csv.strip() == res.strip()
+
+
+@pytest.mark.parametrize("mapping", ["import-mapping.cfg", "import-mappingDPMC.cfg"])
+def test_registration_note(tmp_path, mapping):
+    """Both supplied mappings set a registration note for each item."""
+    root = Path(__file__).resolve().parents[1]
+    schema = root / "schema" / "archway-import-schema.json"
+    assert json.loads(schema.read_text(encoding="utf-8")) == json.loads(JSON_SCHEMA)
+    droid_file = tmp_path / "droid.csv"
+    droid_file.write_text(droid_csv.strip(), encoding="utf-8")
+
+    sheet = import_sheet_generator(droid_file, None, schema, root / "config" / mapping)
+    rows = csv.DictReader(sheet.splitlines())
+    assert [row["input.notes"] for row in rows] == ["New item added"] * 3

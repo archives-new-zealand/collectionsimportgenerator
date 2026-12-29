@@ -229,6 +229,11 @@ JSON_SCHEMA: Final[
             "name": "ProvenanceNote",
             "description": "ProvenanceNote",
             "type": "http://www.w3.org/2001/XMLSchema#string"
+        },
+        {
+            "name": "input.notes",
+            "description": "Registration note",
+            "type": "http://www.w3.org/2001/XMLSchema#string"
         }
     ]
 }
