@@ -29,6 +29,10 @@ Sections describe different map configurations, for example, `[static values]`
 can be used to define constants that will be shared across an import sheet, e.g.
 Agency is likely to be a consistent field.
 
+Both example configurations set the registration note to `New item added`.
+To use the same note with an existing configuration, add
+`input.notes=New item added` under `[static values]`.
+
 You can list fields you can map to with:
 
 ```sh
